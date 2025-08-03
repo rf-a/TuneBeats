@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 
 export interface IStorage {
   // Room operations
-  createRoom(room: InsertRoom): Promise<Room>;
+  createRoom(room: InsertRoom & { code: string }): Promise<Room>;
   getRoomByCode(code: string): Promise<Room | undefined>;
   getRoomById(id: string): Promise<Room | undefined>;
   updateRoomActivity(roomId: string): Promise<void>;
@@ -35,7 +35,7 @@ export class MemStorage implements IStorage {
   private tracks: Map<string, Track> = new Map();
   private roomStates: Map<string, RoomState> = new Map();
 
-  async createRoom(insertRoom: InsertRoom): Promise<Room> {
+  async createRoom(insertRoom: InsertRoom & { code: string }): Promise<Room> {
     const id = randomUUID();
     const room: Room = {
       ...insertRoom,

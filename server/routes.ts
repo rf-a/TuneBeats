@@ -30,7 +30,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Broadcast to all users in a room
   function broadcastToRoom(roomId: string, message: WebSocketMessage, excludeUserId?: string) {
-    for (const [userId, ws] of connectedClients.entries()) {
+    for (const [userId, ws] of Array.from(connectedClients.entries())) {
       if (ws.roomId === roomId && ws.readyState === WebSocket.OPEN && userId !== excludeUserId) {
         ws.send(JSON.stringify(message));
       }
@@ -62,7 +62,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(room);
     } catch (error) {
-      res.status(400).json({ message: "Invalid room data" });
+      console.error('Room creation error:', error);
+      res.status(400).json({ message: "Invalid room data", error: error instanceof Error ? error.message : String(error) });
     }
   });
 

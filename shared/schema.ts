@@ -45,6 +45,7 @@ export const roomState = pgTable("room_state", {
 
 export const insertRoomSchema = createInsertSchema(rooms).omit({
   id: true,
+  code: true,
   createdAt: true,
   lastActivity: true,
   isActive: true,
