@@ -70,6 +70,24 @@ export default function Room() {
           queryClient.invalidateQueries({ queryKey: ["/api/rooms", roomId] });
           break;
           
+        case "track_started":
+          // First track was added and started playing automatically
+          const { track: startedTrack, isPlaying: trackIsPlaying, currentTime: trackCurrentTime } = message.payload;
+          setIsPlaying(trackIsPlaying);
+          if (player && startedTrack) {
+            loadVideo(startedTrack.youtubeId);
+            setTimeout(() => {
+              if (trackIsPlaying) {
+                player.playVideo();
+              }
+              if (trackCurrentTime > 0) {
+                player.seekTo(trackCurrentTime, true);
+              }
+            }, 1000);
+          }
+          queryClient.invalidateQueries({ queryKey: ["/api/rooms", roomId] });
+          break;
+          
         case "track_added":
         case "track_removed":
           queryClient.invalidateQueries({ queryKey: ["/api/rooms", roomId] });

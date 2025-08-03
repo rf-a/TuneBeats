@@ -137,11 +137,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const track = await storage.addTrack({ ...trackData, roomId });
       await storage.updateRoomActivity(roomId);
       
-      // Broadcast new track to all users in room
-      broadcastToRoom(roomId, {
-        type: 'track_added',
-        payload: track,
-      });
+      // Check if this is the first track in the queue - if so, start playing it automatically
+      const roomTracks = await storage.getTracksByRoomId(roomId);
+      if (roomTracks.length === 1) {
+        // This is the first track, set it as current and start playing
+        await storage.updateRoomState(roomId, {
+          currentTrackId: track.id,
+          isPlaying: true,
+          currentTime: 0,
+        });
+        
+        // Broadcast track started to all users in room
+        broadcastToRoom(roomId, {
+          type: 'track_started',
+          payload: {
+            track: track,
+            isPlaying: true,
+            currentTime: 0,
+          },
+        });
+      } else {
+        // Broadcast new track to all users in room
+        broadcastToRoom(roomId, {
+          type: 'track_added',
+          payload: track,
+        });
+      }
       
       res.json(track);
     } catch (error) {
