@@ -20,7 +20,7 @@ export default function Room() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   
-  const [showAddMusic, setShowAddMusic] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [showRoomOptions, setShowRoomOptions] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -488,23 +488,23 @@ export default function Room() {
       </main>
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-dark-surface border-t border-dark-elevated px-4 py-3">
+      <nav className="fixed bottom-0 left-0 right-0 bg-dark-surface border-t border-dark-elevated px-4 py-4 safe-area-bottom">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2 flex-1">
-            <div className="w-8 h-8 bg-dark-elevated rounded-full flex items-center justify-center">
-              <Users className="h-4 w-4 text-text-secondary" />
+          <div className="flex items-center space-x-3 flex-1">
+            <div className="w-10 h-10 bg-dark-elevated rounded-full flex items-center justify-center">
+              <Users className="h-5 w-5 text-text-secondary" />
             </div>
             <div className="text-left">
-              <p className="text-sm font-medium">Room: {roomInfo.room.code}</p>
-              <p className="text-xs text-text-secondary">Tap to share</p>
+              <p className="text-base font-medium">Room: {roomInfo.room.code}</p>
+              <p className="text-sm text-text-secondary">Tap to share</p>
             </div>
           </div>
 
           <Button
-            onClick={() => setShowAddMusic(true)}
-            className="bg-spotify-green hover:bg-green-500 px-6 py-3 rounded-full"
+            onClick={() => setIsAddModalOpen(true)}
+            className="bg-spotify-green hover:bg-green-500 text-dark-bg px-6 py-3 rounded-full h-12 text-base font-medium active:scale-95 transition-transform"
           >
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-5 w-5 mr-2" />
             <span className="font-medium">Add Music</span>
           </Button>
         </div>
@@ -524,8 +524,8 @@ export default function Room() {
 
       {/* Modals */}
       <AddMusicModal
-        isOpen={showAddMusic}
-        onClose={() => setShowAddMusic(false)}
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
         roomId={roomId!}
         userId={userId!}
       />
