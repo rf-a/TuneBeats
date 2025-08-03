@@ -329,6 +329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   if (trackId) {
                     updateData.currentTrackId = trackId;
                     updateData.currentTime = 0;
+                    updateData.isPlaying = true; // Auto-play next/previous track
                   }
                   break;
               }

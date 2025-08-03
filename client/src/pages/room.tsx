@@ -58,8 +58,23 @@ export default function Room() {
         case "playback_sync":
           const { action, isPlaying: newIsPlaying, currentTime: newCurrentTime, currentTrackId } = message.payload;
           
+          console.log('Received playback sync:', { action, newIsPlaying, newCurrentTime, currentTrackId });
+          
           if (action === "play" || action === "pause") {
             setIsPlaying(newIsPlaying);
+            if (player) {
+              if (newIsPlaying) {
+                player.playVideo();
+              } else {
+                player.pauseVideo();
+              }
+              if (newCurrentTime !== undefined) {
+                player.seekTo(newCurrentTime, true);
+              }
+            }
+          } else if (action === "next" || action === "previous") {
+            // Track changed - refresh room data to get new current track
+            queryClient.invalidateQueries({ queryKey: ["/api/rooms", roomId] });
           }
           
           if (newCurrentTime !== undefined) {
@@ -136,10 +151,19 @@ export default function Room() {
   useEffect(() => {
     if (roomInfo?.playbackState.currentTrack && player) {
       const track = roomInfo.playbackState.currentTrack;
+      console.log('Loading track:', track.title, track.youtubeId);
       loadVideo(track.youtubeId);
       
-      // Sync playback state
+      // Update local state
+      setIsPlaying(roomInfo.playbackState.isPlaying);
+      
+      // Sync playback state after video loads
       setTimeout(() => {
+        console.log('Syncing playback state:', { 
+          isPlaying: roomInfo.playbackState.isPlaying, 
+          currentTime: roomInfo.playbackState.currentTime 
+        });
+        
         if (roomInfo.playbackState.isPlaying) {
           player.playVideo();
         } else {
@@ -149,7 +173,7 @@ export default function Room() {
         if (roomInfo.playbackState.currentTime > 0) {
           player.seekTo(roomInfo.playbackState.currentTime, true);
         }
-      }, 1000);
+      }, 1500); // Increased timeout for better video loading
     }
   }, [roomInfo?.playbackState.currentTrack?.id, player, loadVideo]);
 
@@ -181,7 +205,10 @@ export default function Room() {
   };
 
   const handleNext = () => {
-    if (!roomInfo?.playbackState.queue.length) return;
+    if (!roomInfo?.playbackState.queue.length) {
+      console.log('No tracks in queue for next');
+      return;
+    }
     
     const currentTrack = roomInfo.playbackState.currentTrack;
     const currentIndex = currentTrack 
@@ -191,6 +218,7 @@ export default function Room() {
     const nextIndex = currentIndex + 1;
     if (nextIndex < roomInfo.playbackState.queue.length) {
       const nextTrack = roomInfo.playbackState.queue[nextIndex];
+      console.log('Playing next track:', nextTrack.title);
       
       sendMessage({
         type: "playback_control",
@@ -200,11 +228,16 @@ export default function Room() {
           currentTime: 0,
         },
       });
+    } else {
+      console.log('No next track available');
     }
   };
 
   const handlePrevious = () => {
-    if (!roomInfo?.playbackState.queue.length) return;
+    if (!roomInfo?.playbackState.queue.length) {
+      console.log('No tracks in queue for previous');
+      return;
+    }
     
     const currentTrack = roomInfo.playbackState.currentTrack;
     const currentIndex = currentTrack 
@@ -214,6 +247,7 @@ export default function Room() {
     const prevIndex = currentIndex - 1;
     if (prevIndex >= 0) {
       const prevTrack = roomInfo.playbackState.queue[prevIndex];
+      console.log('Playing previous track:', prevTrack.title);
       
       sendMessage({
         type: "playback_control",
@@ -223,6 +257,8 @@ export default function Room() {
           currentTime: 0,
         },
       });
+    } else {
+      console.log('No previous track available');
     }
   };
 
@@ -379,13 +415,28 @@ export default function Room() {
 
           {/* Secondary Controls */}
           <div className="flex items-center justify-center space-x-6 mt-6">
-            <Button variant="ghost" size="sm" className="p-2 hover:bg-dark-elevated rounded-full">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-2 hover:bg-dark-elevated rounded-full"
+              onClick={() => toast({ title: "Shuffle", description: "Coming soon!" })}
+            >
               <Shuffle className="h-4 w-4 text-text-secondary" />
             </Button>
-            <Button variant="ghost" size="sm" className="p-2 hover:bg-dark-elevated rounded-full">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-2 hover:bg-dark-elevated rounded-full"
+              onClick={() => toast({ title: "Repeat", description: "Coming soon!" })}
+            >
               <Repeat className="h-4 w-4 text-text-secondary" />
             </Button>
-            <Button variant="ghost" size="sm" className="p-2 hover:bg-dark-elevated rounded-full">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-2 hover:bg-dark-elevated rounded-full"
+              onClick={() => toast({ title: "Volume", description: "Use your device volume controls" })}
+            >
               <Volume2 className="h-4 w-4 text-text-secondary" />
             </Button>
           </div>
@@ -396,7 +447,17 @@ export default function Room() {
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold">Up Next</h3>
             {roomInfo.playbackState.queue.length > 0 && (
-              <Button variant="ghost" size="sm" className="text-text-secondary hover:text-text-primary">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-text-secondary hover:text-text-primary"
+                onClick={() => {
+                  toast({
+                    title: "Clear Queue",
+                    description: "This feature is coming soon!",
+                  });
+                }}
+              >
                 Clear all
               </Button>
             )}
@@ -450,7 +511,16 @@ export default function Room() {
       </nav>
 
       {/* Hidden YouTube Player */}
-      <YoutubePlayer />
+      <YoutubePlayer
+        onReady={(playerInstance) => {
+          console.log('YouTube player instance received:', playerInstance);
+          // The useYouTube hook will handle this through global callbacks
+        }}
+        onStateChange={(state) => {
+          console.log('YouTube player state change received:', state);
+          // The useYouTube hook will handle this through global callbacks
+        }}
+      />
 
       {/* Modals */}
       <AddMusicModal

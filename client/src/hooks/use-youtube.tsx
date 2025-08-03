@@ -14,6 +14,7 @@ export function useYouTube(options: UseYouTubeOptions = {}) {
 
   useEffect(() => {
     const handlePlayerReady = (playerInstance: any) => {
+      console.log('YouTube player ready in hook:', playerInstance);
       setPlayer(playerInstance);
       setIsReady(true);
       
@@ -24,19 +25,24 @@ export function useYouTube(options: UseYouTubeOptions = {}) {
       
       timeUpdateInterval.current = setInterval(() => {
         if (playerInstance && typeof playerInstance.getCurrentTime === 'function') {
-          const currentTime = playerInstance.getCurrentTime();
-          const duration = playerInstance.getDuration();
-          
-          onTimeUpdate?.(currentTime);
-          
-          if (duration && duration !== Infinity) {
-            onDurationChange?.(duration);
+          try {
+            const currentTime = playerInstance.getCurrentTime();
+            const duration = playerInstance.getDuration();
+            
+            onTimeUpdate?.(currentTime);
+            
+            if (duration && duration !== Infinity && duration > 0) {
+              onDurationChange?.(duration);
+            }
+          } catch (error) {
+            console.error('Error getting player time:', error);
           }
         }
       }, 1000);
     };
 
     const handleStateChange = (state: number) => {
+      console.log('YouTube state change in hook:', state);
       onStateChange?.(state);
     };
 
