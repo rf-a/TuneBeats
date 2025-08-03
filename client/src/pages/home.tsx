@@ -11,19 +11,29 @@ import { apiRequest } from "@/lib/queryClient";
 export default function Home() {
   const [, setLocation] = useLocation();
   const [roomName, setRoomName] = useState("");
+  const [creatorUsername, setCreatorUsername] = useState("");
   const [roomCode, setRoomCode] = useState("");
   const [username, setUsername] = useState("");
   const { toast } = useToast();
 
   const createRoomMutation = useMutation({
-    mutationFn: async ({ name }: { name: string }) => {
-      const res = await apiRequest("POST", "/api/rooms", { name });
-      return res.json();
+    mutationFn: async ({ name, username }: { name: string; username: string }) => {
+      // First create the room
+      const roomRes = await apiRequest("POST", "/api/rooms", { name });
+      const room = await roomRes.json();
+      
+      // Then join the room as the creator
+      const joinRes = await apiRequest("POST", `/api/rooms/${room.code}/join`, { username });
+      const joinData = await joinRes.json();
+      
+      return { room, user: joinData.user };
     },
-    onSuccess: (room) => {
+    onSuccess: ({ room, user }) => {
+      localStorage.setItem("userId", user.id);
+      localStorage.setItem("username", user.username);
       localStorage.setItem("roomId", room.id);
       localStorage.setItem("roomCode", room.code);
-      setLocation(`/room/${room.id}?create=true`);
+      setLocation(`/room/${room.id}`);
     },
     onError: () => {
       toast({
@@ -56,15 +66,15 @@ export default function Home() {
   });
 
   const handleCreateRoom = () => {
-    if (!roomName.trim()) {
+    if (!roomName.trim() || !creatorUsername.trim()) {
       toast({
         title: "Error",
-        description: "Please enter a room name.",
+        description: "Please enter both room name and your username.",
         variant: "destructive",
       });
       return;
     }
-    createRoomMutation.mutate({ name: roomName.trim() });
+    createRoomMutation.mutate({ name: roomName.trim(), username: creatorUsername.trim() });
   };
 
   const handleJoinRoom = () => {
@@ -109,6 +119,13 @@ export default function Home() {
               onChange={(e) => setRoomName(e.target.value)}
               className="bg-dark-elevated border-dark-elevated text-text-primary placeholder-text-secondary"
               maxLength={50}
+            />
+            <Input
+              placeholder="Enter your username..."
+              value={creatorUsername}
+              onChange={(e) => setCreatorUsername(e.target.value)}
+              className="bg-dark-elevated border-dark-elevated text-text-primary placeholder-text-secondary"
+              maxLength={20}
             />
             <Button
               onClick={handleCreateRoom}
