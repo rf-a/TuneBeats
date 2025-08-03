@@ -62,6 +62,7 @@ export const insertTrackSchema = createInsertSchema(tracks).omit({
   id: true,
   addedAt: true,
   position: true,
+  roomId: true,
 });
 
 export const insertRoomStateSchema = createInsertSchema(roomState).omit({
