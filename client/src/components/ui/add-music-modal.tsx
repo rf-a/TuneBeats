@@ -32,7 +32,7 @@ export function AddMusicModal({ isOpen, onClose, roomId, userId }: AddMusicModal
   const queryClient = useQueryClient();
 
   // Search YouTube
-  const { data: searchResults, isLoading: isSearching } = useQuery({
+  const { data: searchResults, isLoading: isSearching } = useQuery<{items: YouTubeSearchResult[]}>({
     queryKey: ["/api/youtube/search", searchQuery],
     enabled: searchQuery.length > 0,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -153,7 +153,7 @@ export function AddMusicModal({ isOpen, onClose, roomId, userId }: AddMusicModal
                 <Search className="h-6 w-6 mx-auto mb-2 animate-spin" />
                 <p>Searching...</p>
               </div>
-            ) : searchResults?.items?.length > 0 ? (
+            ) : searchResults?.items && searchResults.items.length > 0 ? (
               searchResults.items.map((result: YouTubeSearchResult) => (
                 <div
                   key={result.id.videoId}

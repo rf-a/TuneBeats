@@ -18,7 +18,7 @@ export interface IStorage {
   removeUser(userId: string): Promise<void>;
   
   // Track operations
-  addTrack(track: InsertTrack): Promise<Track>;
+  addTrack(track: InsertTrack & { roomId: string }): Promise<Track>;
   getTracksByRoomId(roomId: string): Promise<Track[]>;
   removeTrack(trackId: string): Promise<void>;
   reorderTracks(roomId: string, trackIds: string[]): Promise<void>;
@@ -68,21 +68,21 @@ export class MemStorage implements IStorage {
   async deleteInactiveRooms(): Promise<void> {
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
     
-    for (const [id, room] of this.rooms.entries()) {
+    for (const [id, room] of Array.from(this.rooms.entries())) {
       if (room.lastActivity < fifteenMinutesAgo) {
         // Mark room as inactive and clean up related data
         room.isActive = false;
         this.rooms.set(id, room);
         
         // Remove users from room
-        for (const [userId, user] of this.users.entries()) {
+        for (const [userId, user] of Array.from(this.users.entries())) {
           if (user.roomId === id) {
             this.users.delete(userId);
           }
         }
         
         // Remove tracks from room
-        for (const [trackId, track] of this.tracks.entries()) {
+        for (const [trackId, track] of Array.from(this.tracks.entries())) {
           if (track.roomId === id) {
             this.tracks.delete(trackId);
           }
@@ -97,8 +97,9 @@ export class MemStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
     const user: User = {
-      ...insertUser,
       id,
+      username: insertUser.username,
+      roomId: insertUser.roomId || null,
       joinedAt: new Date(),
       isOnline: true,
       socketId: null,
@@ -135,14 +136,20 @@ export class MemStorage implements IStorage {
     this.users.delete(userId);
   }
 
-  async addTrack(insertTrack: InsertTrack): Promise<Track> {
+  async addTrack(insertTrack: InsertTrack & { roomId: string }): Promise<Track> {
     const id = randomUUID();
     const roomTracks = Array.from(this.tracks.values()).filter(t => t.roomId === insertTrack.roomId);
     const position = roomTracks.length;
     
     const track: Track = {
-      ...insertTrack,
       id,
+      roomId: insertTrack.roomId,
+      youtubeId: insertTrack.youtubeId,
+      title: insertTrack.title,
+      artist: insertTrack.artist,
+      duration: insertTrack.duration,
+      thumbnail: insertTrack.thumbnail,
+      addedBy: insertTrack.addedBy,
       addedAt: new Date(),
       position,
     };
@@ -204,8 +211,11 @@ export class MemStorage implements IStorage {
   async createRoomState(insertState: InsertRoomState): Promise<RoomState> {
     const id = randomUUID();
     const state: RoomState = {
-      ...insertState,
       id,
+      roomId: insertState.roomId,
+      currentTrackId: insertState.currentTrackId || null,
+      isPlaying: insertState.isPlaying || false,
+      currentTime: insertState.currentTime || 0,
       lastUpdated: new Date(),
     };
     this.roomStates.set(insertState.roomId, state);
