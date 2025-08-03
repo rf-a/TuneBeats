@@ -154,10 +154,15 @@ export default function Room() {
   }, [roomInfo?.playbackState.currentTrack?.id, player, loadVideo]);
 
   const handlePlayPause = () => {
-    if (!player || !roomId) return;
+    if (!player || !roomId) {
+      console.log('Cannot play/pause:', { player: !!player, roomId });
+      return;
+    }
     
     const newIsPlaying = !isPlaying;
-    const time = player.getCurrentTime();
+    const time = player.getCurrentTime ? player.getCurrentTime() : 0;
+    
+    console.log('Play/pause action:', { newIsPlaying, time, currentTrack: !!roomInfo?.playbackState.currentTrack });
     
     if (newIsPlaying) {
       player.playVideo();
@@ -313,7 +318,7 @@ export default function Room() {
                 <h2 className="text-xl font-semibold">{currentTrack.title}</h2>
                 <p className="text-text-secondary">{currentTrack.artist}</p>
                 <p className="text-sm text-text-secondary">
-                  Added by <span className="text-spotify-green">
+                  by <span className="text-spotify-green">
                     {roomInfo.users.find(u => u.id === currentTrack.addedBy)?.username || 'Unknown'}
                   </span>
                 </p>

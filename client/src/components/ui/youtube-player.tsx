@@ -25,14 +25,17 @@ export function YoutubePlayer({ onReady, onStateChange }: YoutubePlayerProps = {
       firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
 
       window.onYouTubeIframeAPIReady = () => {
+        console.log('YouTube API ready, initializing player...');
         initPlayer();
       };
-    } else {
+    } else if (window.YT && window.YT.Player) {
+      console.log('YouTube API already loaded, initializing player...');
       initPlayer();
     }
 
     function initPlayer() {
-      if (containerRef.current && !playerRef.current) {
+      if (containerRef.current && !playerRef.current && window.YT && window.YT.Player) {
+        console.log('Creating YouTube player...');
         playerRef.current = new window.YT.Player(containerRef.current, {
           height: '0',
           width: '0',
@@ -48,9 +51,11 @@ export function YoutubePlayer({ onReady, onStateChange }: YoutubePlayerProps = {
           },
           events: {
             onReady: (event: any) => {
+              console.log('YouTube player ready!');
               onReady?.(event.target);
             },
             onStateChange: (event: any) => {
+              console.log('YouTube player state changed:', event.data);
               onStateChange?.(event.data);
             },
           },
