@@ -33,7 +33,7 @@ export function AddMusicModal({ isOpen, onClose, roomId, userId }: AddMusicModal
 
   // Search YouTube
   const { data: searchResults, isLoading: isSearching } = useQuery<{items: YouTubeSearchResult[]}>({
-    queryKey: ["/api/youtube/search", searchQuery],
+    queryKey: [`/api/youtube/search/${encodeURIComponent(searchQuery)}`],
     enabled: searchQuery.length > 0,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -85,15 +85,30 @@ export function AddMusicModal({ isOpen, onClose, roomId, userId }: AddMusicModal
       return;
     }
 
-    // For simplicity, we'll use basic info - in a real app you'd fetch video details
-    addTrackMutation.mutate({
-      youtubeId: videoId,
-      title: "YouTube Video",
-      artist: "Unknown",
-      duration: 0,
-      thumbnail: `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`,
-      addedBy: userId,
-    });
+    try {
+      // Fetch video details from YouTube API
+      const response = await apiRequest("GET", `/api/youtube/video/${videoId}`);
+      const videoData = await response.json();
+      
+      addTrackMutation.mutate({
+        youtubeId: videoId,
+        title: videoData.title,
+        artist: videoData.channelTitle,
+        duration: 0, // Can parse duration later if needed
+        thumbnail: videoData.thumbnail,
+        addedBy: userId,
+      });
+    } catch (error) {
+      // Fallback to basic info if API fails
+      addTrackMutation.mutate({
+        youtubeId: videoId,
+        title: "YouTube Video",
+        artist: "Unknown",
+        duration: 0,
+        thumbnail: `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`,
+        addedBy: userId,
+      });
+    }
   };
 
   const handleAddTrack = (result: YouTubeSearchResult) => {

@@ -199,21 +199,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // YouTube search proxy (to avoid CORS issues)
-  app.get("/api/youtube/search", async (req, res) => {
+  // Get YouTube video details
+  app.get("/api/youtube/video/:videoId", async (req, res) => {
     try {
-      const { q } = req.query;
-      if (!q) {
-        return res.status(400).json({ message: "Query parameter required" });
-      }
+      const { videoId } = req.params;
       
-      const apiKey = process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY;
+      const apiKey = process.env.YOUTUBE_API_KEY;
       if (!apiKey) {
         return res.status(500).json({ message: "YouTube API key not configured" });
       }
       
       const response = await fetch(
-        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(q as string)}&key=${apiKey}`
+        `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${videoId}&key=${apiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error('YouTube API request failed');
+      }
+      
+      const data = await response.json();
+      if (data.items && data.items.length > 0) {
+        const video = data.items[0];
+        res.json({
+          id: video.id,
+          title: video.snippet.title,
+          channelTitle: video.snippet.channelTitle,
+          thumbnail: video.snippet.thumbnails.medium.url,
+          duration: video.contentDetails.duration,
+        });
+      } else {
+        res.status(404).json({ message: "Video not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get video details" });
+    }
+  });
+
+  // YouTube search proxy (to avoid CORS issues)
+  app.get("/api/youtube/search/:query", async (req, res) => {
+    try {
+      const { query } = req.params;
+      if (!query) {
+        return res.status(400).json({ message: "Query parameter required" });
+      }
+      
+      const apiKey = process.env.YOUTUBE_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ message: "YouTube API key not configured" });
+      }
+      
+      const response = await fetch(
+        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(query)}&key=${apiKey}`
       );
       
       if (!response.ok) {
