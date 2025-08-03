@@ -1,0 +1,427 @@
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncBeats - Listen Together</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                fontFamily: {
+                    'inter': ['Inter', 'sans-serif'],
+                },
+                colors: {
+                    'spotify-green': '#1DB954',
+                    'dark-bg': '#121212',
+                    'dark-surface': '#1E1E1E',
+                    'dark-elevated': '#2A2A2A',
+                    'text-primary': '#FFFFFF',
+                    'text-secondary': '#B3B3B3',
+                    'accent-red': '#FF6B6B',
+                    'accent-orange': '#FFA726'
+                }
+            }
+        }
+    };
+    </script>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#121212">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+
+<body class="font-inter bg-dark-bg text-text-primary h-full overflow-hidden">
+    <!-- @COMPONENT: MobileApp [main container] -->
+    <div class="h-screen flex flex-col relative">
+        
+        <!-- @COMPONENT: AppHeader [navigation and status] -->
+        <header class="bg-dark-surface px-4 py-3 flex items-center justify-between border-b border-dark-elevated">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-spotify-green rounded-full flex items-center justify-center">
+                    <i class="fas fa-music text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-semibold">SyncBeats</h1>
+                    <p class="text-xs text-text-secondary" data-bind="activeRoom.name" data-mock="true">Living Room Mix</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <!-- @STATE: roomConnected:boolean = true -->
+                <div class="flex items-center space-x-1">
+                    <div class="w-2 h-2 bg-spotify-green rounded-full animate-pulse"></div>
+                    <span class="text-xs text-text-secondary" data-bind="room.memberCount" data-mock="true">3 listening</span>
+                </div>
+                
+                <button data-event="click:showRoomOptions" class="p-2 hover:bg-dark-elevated rounded-full transition-colors">
+                    <i class="fas fa-ellipsis-vertical text-text-secondary"></i>
+                </button>
+            </div>
+        </header>
+        <!-- @END_COMPONENT: AppHeader -->
+
+        <!-- @COMPONENT: MainContent [scrollable content area] -->
+        <main class="flex-1 overflow-y-auto">
+            
+            <!-- @COMPONENT: CurrentlyPlaying [now playing section] -->
+            <section class="px-4 py-6 bg-gradient-to-b from-dark-surface to-dark-bg">
+                <div class="text-center">
+                    <!-- Album Art with animated border for active playback -->
+                    <!-- @STATE: isPlaying:boolean = true -->
+                    <!-- Modern electronic music album cover with neon lights and abstract geometric patterns -->
+                    <div class="relative mx-auto w-64 h-64 rounded-2xl overflow-hidden shadow-2xl mb-6" data-implementation="Replace with YouTube thumbnail">
+                        <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&h=500" 
+                             alt="Currently playing track artwork" 
+                             class="w-full h-full object-cover" 
+                             data-bind="currentTrack.thumbnail" 
+                             data-mock="true"/>
+                        <div class="absolute inset-0 bg-spotify-green opacity-20 animate-pulse" data-condition="isPlaying"></div>
+                    </div>
+                    
+                    <!-- Track Info -->
+                    <div class="space-y-2 mb-6">
+                        <h2 class="text-xl font-semibold" data-bind="currentTrack.title" data-mock="true">Midnight City</h2>
+                        <p class="text-text-secondary" data-bind="currentTrack.artist" data-mock="true">M83</p>
+                        <p class="text-sm text-text-secondary">
+                            Added by <span class="text-spotify-green" data-bind="currentTrack.addedBy" data-mock="true">Alex</span>
+                        </p>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="space-y-2 mb-6">
+                        <div class="w-full bg-dark-elevated rounded-full h-1">
+                            <div class="bg-text-primary h-1 rounded-full transition-all duration-1000" 
+                                 style="width: 45%" 
+                                 data-bind="playbackProgress" 
+                                 data-mock="true"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-text-secondary">
+                            <span data-bind="currentTime" data-mock="true">1:23</span>
+                            <span data-bind="totalTime" data-mock="true">3:47</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- @END_COMPONENT: CurrentlyPlaying -->
+
+            <!-- @COMPONENT: PlaybackControls [main controls] -->
+            <section class="px-4 py-6">
+                <div class="flex items-center justify-center space-x-8">
+                    <!-- Previous/Skip Controls -->
+                    <button data-event="click:skipToPrevious" class="p-3 hover:bg-dark-elevated rounded-full transition-all duration-200 active:scale-95">
+                        <i class="fas fa-backward text-xl text-text-secondary"></i>
+                    </button>
+                    
+                    <!-- Main Play/Pause Button -->
+                    <button data-event="click:togglePlayback" data-implementation="Should sync with all room members" 
+                            class="w-16 h-16 bg-spotify-green hover:bg-green-500 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 shadow-lg">
+                        <i class="fas fa-pause text-2xl text-dark-bg" data-condition="isPlaying" data-mock="true"></i>
+                        <!-- Alternative state: <i class="fas fa-play text-2xl text-dark-bg ml-1"></i> -->
+                    </button>
+                    
+                    <!-- Next/Skip Controls -->
+                    <button data-event="click:skipToNext" class="p-3 hover:bg-dark-elevated rounded-full transition-all duration-200 active:scale-95">
+                        <i class="fas fa-forward text-xl text-text-secondary"></i>
+                    </button>
+                </div>
+
+                <!-- Secondary Controls -->
+                <div class="flex items-center justify-center space-x-6 mt-6">
+                    <button data-event="click:toggleShuffle" class="p-2 hover:bg-dark-elevated rounded-full transition-colors">
+                        <i class="fas fa-shuffle text-text-secondary"></i>
+                    </button>
+                    
+                    <button data-event="click:toggleRepeat" class="p-2 hover:bg-dark-elevated rounded-full transition-colors">
+                        <i class="fas fa-repeat text-text-secondary"></i>
+                    </button>
+                    
+                    <button data-event="click:showVolumeControl" class="p-2 hover:bg-dark-elevated rounded-full transition-colors">
+                        <i class="fas fa-volume-high text-text-secondary"></i>
+                    </button>
+                </div>
+            </section>
+            <!-- @END_COMPONENT: PlaybackControls -->
+
+            <!-- @COMPONENT: UpNext [queue section] -->
+            <section class="px-4 pb-24">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold">Up Next</h3>
+                    <button data-event="click:clearQueue" class="text-text-secondary text-sm hover:text-text-primary transition-colors">
+                        Clear all
+                    </button>
+                </div>
+
+                <!-- Queue Items -->
+                <!-- @MAP: queueItems.map(item => ( -->
+                <div class="space-y-3">
+                    <!-- Queue Item 1 -->
+                    <div class="flex items-center space-x-3 p-3 bg-dark-surface rounded-xl hover:bg-dark-elevated transition-colors" data-mock="true">
+                        <!-- Electronic dance music album cover with vibrant purple and blue lighting -->
+                        <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100" 
+                             alt="Queue track artwork" 
+                             class="w-12 h-12 rounded-lg object-cover"
+                             data-bind="queueItem.thumbnail"/>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium truncate" data-bind="queueItem.title">Strobe</p>
+                            <p class="text-sm text-text-secondary truncate" data-bind="queueItem.artist">Deadmau5</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-text-secondary" data-bind="queueItem.duration">10:32</p>
+                            <p class="text-xs text-accent-red">by Sarah</p>
+                        </div>
+                        <button data-event="click:removeFromQueue" data-implementation="Should sync removal with all users" 
+                                class="p-2 hover:bg-dark-bg rounded-full transition-colors">
+                            <i class="fas fa-times text-text-secondary text-xs"></i>
+                        </button>
+                    </div>
+
+                    <!-- Queue Item 2 -->
+                    <div class="flex items-center space-x-3 p-3 bg-dark-surface rounded-xl hover:bg-dark-elevated transition-colors" data-mock="true">
+                        <!-- Indie rock band performing on stage with warm stage lighting -->
+                        <img src="https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100" 
+                             alt="Queue track artwork" 
+                             class="w-12 h-12 rounded-lg object-cover"
+                             data-bind="queueItem.thumbnail"/>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium truncate" data-bind="queueItem.title">Electric Feel</p>
+                            <p class="text-sm text-text-secondary truncate" data-bind="queueItem.artist">MGMT</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-text-secondary" data-bind="queueItem.duration">3:49</p>
+                            <p class="text-xs text-spotify-green">by You</p>
+                        </div>
+                        <button data-event="click:removeFromQueue" class="p-2 hover:bg-dark-bg rounded-full transition-colors">
+                            <i class="fas fa-times text-text-secondary text-xs"></i>
+                        </button>
+                    </div>
+
+                    <!-- Queue Item 3 -->
+                    <div class="flex items-center space-x-3 p-3 bg-dark-surface rounded-xl hover:bg-dark-elevated transition-colors" data-mock="true">
+                        <!-- Synthwave album cover with retro neon aesthetics and grid patterns -->
+                        <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100" 
+                             alt="Queue track artwork" 
+                             class="w-12 h-12 rounded-lg object-cover"
+                             data-bind="queueItem.thumbnail"/>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium truncate" data-bind="queueItem.title">Resonance</p>
+                            <p class="text-sm text-text-secondary truncate" data-bind="queueItem.artist">HOME</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-text-secondary" data-bind="queueItem.duration">3:32</p>
+                            <p class="text-xs text-accent-red">by Mike</p>
+                        </div>
+                        <button data-event="click:removeFromQueue" class="p-2 hover:bg-dark-bg rounded-full transition-colors">
+                            <i class="fas fa-times text-text-secondary text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                <!-- @END_MAP )) -->
+            </section>
+            <!-- @END_COMPONENT: UpNext -->
+
+        </main>
+        <!-- @END_COMPONENT: MainContent -->
+
+        <!-- @COMPONENT: BottomNavigation [fixed bottom nav] -->
+        <nav class="fixed bottom-0 left-0 right-0 bg-dark-surface border-t border-dark-elevated px-4 py-3">
+            <div class="flex items-center justify-between">
+                <!-- Room Info -->
+                <button data-event="click:showRoomDetails" class="flex items-center space-x-2 flex-1">
+                    <div class="w-8 h-8 bg-dark-elevated rounded-full flex items-center justify-center">
+                        <i class="fas fa-users text-xs text-text-secondary"></i>
+                    </div>
+                    <div class="text-left">
+                        <p class="text-sm font-medium" data-bind="room.code" data-mock="true">Room: ABC123</p>
+                        <p class="text-xs text-text-secondary">Tap to share</p>
+                    </div>
+                </button>
+
+                <!-- Add Music Button -->
+                <button data-event="click:showAddMusic" data-implementation="Should open YouTube search interface" 
+                        class="bg-spotify-green hover:bg-green-500 px-6 py-3 rounded-full flex items-center space-x-2 transition-all duration-200 active:scale-95">
+                    <i class="fas fa-plus text-sm"></i>
+                    <span class="font-medium">Add Music</span>
+                </button>
+            </div>
+        </nav>
+        <!-- @END_COMPONENT: BottomNavigation -->
+
+        <!-- @COMPONENT: AddMusicModal [overlay for adding tracks] -->
+        <!-- @STATE: showAddMusicModal:boolean = false -->
+        <div class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden" data-condition="showAddMusicModal" data-implementation="Modal overlay for YouTube search">
+            <div class="absolute bottom-0 left-0 right-0 bg-dark-surface rounded-t-2xl">
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between p-4 border-b border-dark-elevated">
+                    <h3 class="text-lg font-semibold">Add Music</h3>
+                    <button data-event="click:closeAddMusic" class="p-2 hover:bg-dark-elevated rounded-full transition-colors">
+                        <i class="fas fa-times text-text-secondary"></i>
+                    </button>
+                </div>
+
+                <!-- Search Interface -->
+                <div class="p-4 space-y-4">
+                    <!-- Search Input -->
+                    <div class="relative">
+                        <input type="text" 
+                               placeholder="Search YouTube..." 
+                               class="w-full bg-dark-elevated text-text-primary placeholder-text-secondary px-4 py-3 rounded-xl pl-12 focus:outline-none focus:ring-2 focus:ring-spotify-green"
+                               data-implementation="YouTube search integration"/>
+                        <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="flex space-x-2">
+                        <button class="flex-1 bg-dark-elevated hover:bg-dark-bg px-4 py-3 rounded-xl text-sm font-medium transition-colors">
+                            <i class="fas fa-link mr-2"></i>Paste URL
+                        </button>
+                        <button class="flex-1 bg-dark-elevated hover:bg-dark-bg px-4 py-3 rounded-xl text-sm font-medium transition-colors">
+                            <i class="fas fa-list mr-2"></i>Playlist
+                        </button>
+                    </div>
+
+                    <!-- Search Results Placeholder -->
+                    <div class="space-y-3 max-h-64 overflow-y-auto" data-implementation="YouTube search results">
+                        <!-- TODO: Implement YouTube search results here -->
+                        <div class="text-center py-8 text-text-secondary">
+                            <i class="fas fa-search text-2xl mb-2"></i>
+                            <p>Search for music to add to the queue</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: AddMusicModal -->
+
+        <!-- @COMPONENT: RoomOptionsModal [room management overlay] -->
+        <!-- @STATE: showRoomOptions:boolean = false -->
+        <div class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden" data-condition="showRoomOptions">
+            <div class="absolute top-16 right-4 bg-dark-surface rounded-xl shadow-xl min-w-48">
+                <div class="p-2">
+                    <button data-event="click:shareRoom" class="w-full flex items-center space-x-3 px-3 py-2 hover:bg-dark-elevated rounded-lg transition-colors text-left">
+                        <i class="fas fa-share text-text-secondary"></i>
+                        <span>Share Room</span>
+                    </button>
+                    <button data-event="click:roomSettings" class="w-full flex items-center space-x-3 px-3 py-2 hover:bg-dark-elevated rounded-lg transition-colors text-left">
+                        <i class="fas fa-cog text-text-secondary"></i>
+                        <span>Room Settings</span>
+                    </button>
+                    <hr class="border-dark-elevated my-2">
+                    <button data-event="click:leaveRoom" class="w-full flex items-center space-x-3 px-3 py-2 hover:bg-red-600 rounded-lg transition-colors text-left text-red-400 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Leave Room</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: RoomOptionsModal -->
+
+    </div>
+    <!-- @END_COMPONENT: MobileApp -->
+
+    <script>
+    (function() {
+        // TODO: Implement YouTube IFrame API integration
+        // TODO: Implement WebSocket connection for real-time sync
+        // TODO: Implement PWA service worker for background playback
+        // TODO: Implement room management and auto-deletion logic
+        
+        // Basic UI interactions for demo purposes
+        let isPlaying = true;
+        let showAddMusicModal = false;
+        let showRoomOptions = false;
+
+        // Modal toggle functions
+        function toggleAddMusic() {
+            showAddMusicModal = !showAddMusicModal;
+            const modal = document.querySelector('[data-condition="showAddMusicModal"]');
+            if (modal) {
+                modal.classList.toggle('hidden', !showAddMusicModal);
+            }
+        }
+
+        function toggleRoomOptions() {
+            showRoomOptions = !showRoomOptions;
+            const modal = document.querySelector('[data-condition="showRoomOptions"]');
+            if (modal) {
+                modal.classList.toggle('hidden', !showRoomOptions);
+            }
+        }
+
+        // Touch interaction handlers
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('[data-event*="showAddMusic"]')) {
+                e.preventDefault();
+                toggleAddMusic();
+            } else if (e.target.closest('[data-event*="closeAddMusic"]')) {
+                e.preventDefault();
+                toggleAddMusic();
+            } else if (e.target.closest('[data-event*="showRoomOptions"]')) {
+                e.preventDefault();
+                toggleRoomOptions();
+            } else if (e.target.closest('[data-event*="togglePlayback"]')) {
+                e.preventDefault();
+                // TODO: Implement actual playback control
+                console.log('Toggle playback');
+            }
+        });
+
+        // Close modals when clicking outside
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('bg-black') && e.target.classList.contains('bg-opacity-50')) {
+                toggleAddMusic();
+                showRoomOptions = false;
+                document.querySelector('[data-condition="showRoomOptions"]')?.classList.add('hidden');
+            }
+        });
+
+        // Simulate progress bar animation
+        setInterval(() => {
+            const progressBar = document.querySelector('[data-bind="playbackProgress"]');
+            if (progressBar && isPlaying) {
+                let currentWidth = parseInt(progressBar.style.width) || 45;
+                currentWidth = (currentWidth + 1) % 100;
+                progressBar.style.width = `${currentWidth}%`;
+            }
+        }, 1000);
+
+    })();
+    </script>
+
+    <!-- PWA Manifest (inline for demo) -->
+    <script>
+    const manifestData = {
+        "name": "SyncBeats - Listen Together",
+        "short_name": "SyncBeats",
+        "description": "Listen to YouTube music together in real-time",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#121212",
+        "theme_color": "#1DB954",
+        "icons": [
+            {
+                "src": "icon-192x192.png",
+                "sizes": "192x192",
+                "type": "image/png"
+            },
+            {
+                "src": "icon-512x512.png",
+                "sizes": "512x512", 
+                "type": "image/png"
+            }
+        ]
+    };
+    
+    // TODO: Create actual manifest.json file with the above data
+    // TODO: Implement service worker for offline capabilities and background play
+    </script>
+
+</body>
+</html>
